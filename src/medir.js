@@ -87,3 +87,54 @@ if (est100kMs < 120000) {
     clientesRecurrentes(muestra100k);
     console.timeEnd("Tiempo real n=100000");
 }
+
+// 5. Medición consolidada de funciones para n = 10.000 (Soporte para RENDIMIENTO.md)
+console.log("\n=== MEDICIÓN DE TIEMPOS PARA RENDIMIENTO.md (n = 10.000) ===");
+const {
+    totalVentas,
+    totalVendidoM,
+    ventaMayor,
+    unidadesVendidas,
+    unidadesVendidasM,
+    ticketPromedio,
+    ventasCiudad,
+    totalCiudadUnaPasada,
+    ventasPorCiudadM,
+    totalCiudadCadena,
+    ventasDelDia,
+    totalPorCiudad,
+    unidadesPorProducto,
+    topProductosPorValor,
+    bubblesort
+} = require("./analitica");
+
+const muestra10kRendimiento = generarVentas(10000);
+const arregloNumeros10k = muestra10kRendimiento.map(v => v.precio);
+
+function medirTiempo(nombre, fn) {
+    const t0 = performance.now();
+    fn();
+    const t1 = performance.now();
+    return { Función: nombre, "Tiempo (ms)": Number((t1 - t0).toFixed(3)) };
+}
+
+const tabla10k = [
+    medirTiempo("totalVentas", () => totalVentas(muestra10kRendimiento)),
+    medirTiempo("totalVendidoM", () => totalVendidoM(muestra10kRendimiento)),
+    medirTiempo("ventaMayor", () => ventaMayor(muestra10kRendimiento)),
+    medirTiempo("unidadesVendidas", () => unidadesVendidas(muestra10kRendimiento)),
+    medirTiempo("unidadesVendidasM", () => unidadesVendidasM(muestra10kRendimiento)),
+    medirTiempo("ticketPromedio", () => ticketPromedio(muestra10kRendimiento)),
+    medirTiempo("ventasCiudad", () => ventasCiudad(muestra10kRendimiento, "Medellín")),
+    medirTiempo("totalCiudadUnaPasada", () => totalCiudadUnaPasada(muestra10kRendimiento, "Medellín")),
+    medirTiempo("ventasPorCiudadM", () => ventasPorCiudadM(muestra10kRendimiento, "Medellín")),
+    medirTiempo("totalCiudadCadena", () => totalCiudadCadena(muestra10kRendimiento, "Medellín")),
+    medirTiempo("ventasDelDia", () => ventasDelDia(muestra10kRendimiento, "2026-09-01")),
+    medirTiempo("totalPorCiudad", () => totalPorCiudad(muestra10kRendimiento)),
+    medirTiempo("unidadesPorProducto", () => unidadesPorProducto(muestra10kRendimiento)),
+    medirTiempo("topProductosPorValor", () => topProductosPorValor(muestra10kRendimiento, 3)),
+    medirTiempo("bubblesort", () => bubblesort(arregloNumeros10k)),
+    medirTiempo("clientesRecurrentes", () => clientesRecurrentes(muestra10kRendimiento))
+];
+
+console.table(tabla10k);

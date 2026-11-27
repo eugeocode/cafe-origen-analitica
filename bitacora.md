@@ -182,3 +182,13 @@ Tomando como base el tiempo real medido en $n = 16.000$ ($T_{16.000}$):
 
 ### 7. Conclusión para la gerente (lenguaje de negocio)
 > El reporte de clientes recurrentes funciona rápido con pocos datos porque, para encontrar quién volvió a comprar, el sistema compara cada factura contra todas las demás facturas del archivo una por una. Con 12 ventas solo hace 66 revisiones, pero con el historial de todo un año (cientos de miles de ventas), cada venta nueva obliga a revisar de nuevo todo el historial completo, multiplicando el trabajo millones de veces (cuando los datos se duplican, el tiempo de espera se cuadruplica). Para que el reporte sea instantáneo incluso con años de ventas, debemos cambiar la forma de buscar: en lugar de comparar cada factura contra todas las demás, usaremos una libreta de conteo rápido (un diccionario o mapa) donde anotemos cuántas veces aparece cada cliente leyendo el archivo una sola vez.
+
+---
+
+## Sección: Revisión de pares del documento `RENDIMIENTO.md` (v0.2)
+
+* **Revisor:** Compañero de equipo (Clan Nakamoto - Nodo Digital)
+* **Observación recibida:**
+  > *"En la tabla de complejidad espacial clasificaste `totalPorCiudad`, `unidadesPorProducto` y `topProductosPorValor` como $O(1)$ acotado porque hoy solo existen 4 ciudades y 5 productos. ¿Qué pasaría si el marketplace abre cobertura en cientos de municipios o permite que miles de vendedores publiquen sus propios productos?"*
+* **Respuesta y ajuste aplicado en el informe:**
+  * Se aclaró explícitamente en la tabla de `RENDIMIENTO.md` y en la sección de **Riesgos (Riesgo 4)** que su complejidad espacial es $O(c)$ y $O(p)$ respectivamente (donde $c$ es la cantidad de ciudades únicas y $p$ el número de productos únicos). Mientras el catálogo de Café Origen sea fijo ($c = 4, p = 5$), la memoria auxiliar se comporta como constante $O(1)$ frente al crecimiento de las ventas $n$; sin embargo, si el catálogo crece dinámicamente al ritmo de las transacciones ($p \approx n$), la complejidad espacial escalaría a **$O(n)$**.

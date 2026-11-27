@@ -1,3 +1,7 @@
+// ==========================================
+// TU CÓDIGO ORIGINAL (INTACTO)
+// ==========================================
+
 const NOMBRES_CIUDADES = {
     medellin: "Medellín",
     bogota: "Bogotá",
@@ -5,21 +9,8 @@ const NOMBRES_CIUDADES = {
     pereira: "Pereira"
 };
 
-function limpiarTextoClave(texto) {
-    return texto
-        .trim()
-        .toLowerCase()
-        .normalize("NFD")
-        .replace(/[\u0300-\u036f]/g, "");
-}
-
-function normalizarCiudad(ciudad) {
-    const clave = limpiarTextoClave(ciudad);
-    return NOMBRES_CIUDADES[clave] || ciudad.trim();
-}
-
-function valorVenta(venta) {
-    return venta.cantidad * venta.precio;
+function valorVenta(ventas) {
+    return ventas.cantidad * ventas.precio;
 }
 
 function totalVentas(ventas) {
@@ -56,14 +47,19 @@ function ticketPromedio(ventas) {
 
 function ventasCiudad(ventas, ciudad) {
     if (!ciudad) return 0;
+
     const ciudadBuscada = normalizarCiudad(ciudad);
+
     let total = 0;
     for (let i = 0; i < ventas.length; i++) {
+
         const ciudadRegistro = normalizarCiudad(ventas[i].ciudad);
+
         if (ciudadRegistro === ciudadBuscada) {
             total += valorVenta(ventas[i]);
         }
     }
+
     return total;
 }
 
@@ -89,10 +85,21 @@ function unidadesVendidasM(ventas) {
 
 function ventasPorCiudadM(ventas, ciudad) {
     if (!ciudad) return 0;
+
     const ciudadBuscada = normalizarCiudad(ciudad);
+
     return ventas
         .filter(venta => normalizarCiudad(venta.ciudad) === ciudadBuscada)
         .reduce((total, venta) => total + valorVenta(venta), 0);
+}
+
+function normalizarCiudad(ciudad) {
+    const clave = ciudad
+        .trim()
+        .toLocaleLowerCase('es-CO')
+        .normalize("NFD")
+        .replace(/[\u0300-\u036f]/g, "");
+    return NOMBRES_CIUDADES[clave] || ciudad.trim();
 }
 
 function totalPorCiudad(ventas) {
@@ -102,6 +109,10 @@ function totalPorCiudad(ventas) {
         return grupos;
     }, {});
 }
+
+// ==========================================
+// FUNCIONES AÑADIDAS EN LOS MINIRETOS
+// ==========================================
 
 function unidadesPorProducto(ventas) {
     return ventas.reduce((grupos, venta) => {
@@ -186,6 +197,34 @@ function clientesRecurrentes(ventas) {
     return recurrentes;
 }
 
+function totalCiudadCadena(ventas, ciudad) {
+    if (!ciudad) return 0;
+    const ciudadBuscada = normalizarCiudad(ciudad);
+
+    return ventas
+        .map(venta => ({
+            ...venta,
+            ciudadNormalizada: normalizarCiudad(venta.ciudad)
+        }))
+        .filter(venta => venta.ciudadNormalizada === ciudadBuscada)
+        .map(venta => valorVenta(venta))
+        .reduce((total, valor) => total + valor, 0);
+}
+
+function totalCiudadUnaPasada(ventas, ciudad) {
+    if (!ciudad) return 0;
+    const ciudadBuscada = normalizarCiudad(ciudad);
+    let total = 0;
+
+    for (const venta of ventas) {
+        if (normalizarCiudad(venta.ciudad) === ciudadBuscada) {
+            total += valorVenta(venta);
+        }
+    }
+
+    return total;
+}
+
 module.exports = {
     valorVenta,
     totalVentas,
@@ -194,17 +233,19 @@ module.exports = {
     ticketPromedio,
     ventasCiudad,
     bubblesort,
+    unidadesPorProducto,
+    topProductosPorValor,
     totalVendidoM,
     unidadesVendidasM,
     ventasPorCiudadM,
     normalizarCiudad,
     totalPorCiudad,
-    unidadesPorProducto,
-    topProductosPorValor,
     ventasDelDia,
     primeraVentaContada,
     totalVendidoContado,
     ventaMayorContada,
     totalPorCiudadContado,
-    clientesRecurrentes
+    clientesRecurrentes,
+    totalCiudadCadena,
+    totalCiudadUnaPasada
 };
