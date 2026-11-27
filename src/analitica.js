@@ -225,7 +225,6 @@ function totalCiudadUnaPasada(ventas, ciudad) {
     return total;
 }
 
-// Paso 2: Optimización con Set (vistos y recurrentes) -> O(n) tiempo / O(n) espacio
 function clientesRecurrentesSet(ventas) {
     const vistos = new Set();
     const recurrentes = new Set();
@@ -242,7 +241,6 @@ function clientesRecurrentesSet(ventas) {
     return [...recurrentes];
 }
 
-// Paso 3: Conteo de compras por cliente con Map -> O(n) tiempo / O(n) espacio
 function comprasPorCliente(ventas) {
     const conteo = new Map();
 
@@ -271,6 +269,104 @@ function clientesRecurrentesMap(ventas) {
     return recurrentes;
 }
 
+// ==========================================
+// CAMPAÑA FIN DE AÑO: COMPLEMENTOS Y FRECUENCIAS
+// ==========================================
+
+// Paso 2: Fuerza bruta O(n²) para comboRegalo
+function comboRegaloBruta(catalogo, valor) {
+    for (let i = 0; i < catalogo.length; i++) {
+        for (let j = i + 1; j < catalogo.length; j++) {
+            if (catalogo[i].precio + catalogo[j].precio === valor) {
+                return [catalogo[i], catalogo[j]];
+            }
+        }
+    }
+    return null;
+}
+
+// Paso 3: Optimizada O(n) con Map de precios vistos (búsqueda del complemento)
+function comboRegalo(catalogo, valor) {
+    const preciosVistos = new Map();
+
+    for (let i = 0; i < catalogo.length; i++) {
+        const actual = catalogo[i];
+        const complemento = valor - actual.precio;
+
+        if (preciosVistos.has(complemento)) {
+            return [preciosVistos.get(complemento), actual];
+        }
+
+        preciosVistos.set(actual.precio, actual);
+    }
+
+    return null;
+}
+
+// Paso 5: Producto estrella por ciudad (el que más veces aparece en sus ventas)
+// Regla de desempate: conserva el primero que alcanzó la máxima frecuencia (orden cronológico de aparición).
+function productoEstrellaPorCiudad(ventas) {
+    if (ventas.length === 0) return {};
+
+    // Map<ciudad, Map<producto, apariciones>>
+    const frecuenciasPorCiudad = new Map();
+
+    for (let i = 0; i < ventas.length; i++) {
+        const ciudad = normalizarCiudad(ventas[i].ciudad);
+        const prod = ventas[i].producto;
+
+        if (!frecuenciasPorCiudad.has(ciudad)) {
+            frecuenciasPorCiudad.set(ciudad, new Map());
+        }
+
+        const mapaProductos = frecuenciasPorCiudad.get(ciudad);
+        mapaProductos.set(prod, (mapaProductos.get(prod) || 0) + 1);
+    }
+
+    const resultado = {};
+    for (const [ciudad, mapaProductos] of frecuenciasPorCiudad.entries()) {
+        let estrella = null;
+        let maxApariciones = 0;
+
+        for (const [prod, apariciones] of mapaProductos.entries()) {
+            // Desempate estricto (>): mantiene el primero que alcanzó el máximo
+            if (apariciones > maxApariciones) {
+                maxApariciones = apariciones;
+                estrella = prod;
+            }
+        }
+
+        resultado[ciudad] = {
+            producto: estrella,
+            apariciones: maxApariciones
+        };
+    }
+
+    return resultado;
+}
+
+// Paso 6: Primer cliente único en orden de aparición (dos recorridos + Map) -> O(n)
+function primerClienteUnico(ventas) {
+    if (ventas.length === 0) return null;
+
+    // Primer recorrido: contar frecuencia de cada cliente en Map
+    const conteo = new Map();
+    for (let i = 0; i < ventas.length; i++) {
+        const cliente = ventas[i].cliente;
+        conteo.set(cliente, (conteo.get(cliente) || 0) + 1);
+    }
+
+    // Segundo recorrido: retornar el primer cliente con frecuencia === 1
+    for (let i = 0; i < ventas.length; i++) {
+        const cliente = ventas[i].cliente;
+        if (conteo.get(cliente) === 1) {
+            return cliente;
+        }
+    }
+
+    return null;
+}
+
 module.exports = {
     valorVenta,
     totalVentas,
@@ -296,5 +392,9 @@ module.exports = {
     totalCiudadUnaPasada,
     clientesRecurrentesSet,
     comprasPorCliente,
-    clientesRecurrentesMap
+    clientesRecurrentesMap,
+    comboRegaloBruta,
+    comboRegalo,
+    productoEstrellaPorCiudad,
+    primerClienteUnico
 };

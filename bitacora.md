@@ -236,3 +236,50 @@ Al ejecutar `node src/verificar.js` y `node src/medir.js`, las tres versiones de
 ### Intercambio entre tiempo y memoria (*Time-Space Tradeoff*)
 * **Reducción drástica de tiempo ($O(n^2) \rightarrow O(n)$):** Al pasar de $10.000$ a $100.000$ ventas ($10\times$ más datos), la versión original multiplica su tiempo por $\approx 100\times$, mientras que `Set` y `Map` solo lo multiplican por $\approx 10\times$, resolviendo $100.000$ registros en **~12–15 milisegundos** (más de 1.000 veces más rápido que la original y muy por debajo del límite de 1 segundo exigido).
 * **Costo adicional en memoria ($O(u) \le O(n)$):** Para lograr búsquedas en $O(1)$, las estructuras `Set` (`vistos`) y `Map` (`conteo`) deben almacenar en memoria RAM todos los clientes únicos $u$ vistos durante el recorrido (no solo los recurrentes, como hacía la versión original). En el peor caso (donde todos los clientes son distintos, $u = n$), el espacio auxiliar es **$O(n)$**. Este intercambio es completamente favorable: unos pocos kilobytes o megabytes adicionales de RAM permiten ahorrar minutos de procesamiento de CPU.
+
+---
+
+## Sección: Campaña fin de año — Complementos y frecuencias con `Map`
+
+### 1. Enfoque de fuerza bruta vs. optimización en `comboRegalo`
+* **Versión fuerza bruta (`comboRegaloBruta(catalogo, valor)`):**
+  * Compara todos los pares posibles `(i, j)` con `j = i + 1` mediante dos ciclos `for` anidados hasta encontrar dos productos distintos cuya suma sea igual a `valor`.
+  * **Complejidad Temporal:** **$O(n^2)$** ($\frac{n(n-1)}{2}$ pares en el peor caso, cuando no hay solución).
+  * **Complejidad Espacial:** **$O(1)$**.
+* **Versión optimizada (`comboRegalo(catalogo, valor)`):**
+  * Utiliza un `Map` (`preciosVistos`) que mapea `precio -> objetoProducto`. En una sola pasada por el catálogo, calcula `complemento = valor - actual.precio` y consulta `preciosVistos.has(complemento)` en tiempo constante promedio **$O(1)$**.
+
+### 2. Pruebas realizadas y traza de `comboRegalo(catalogo, 87000)`
+
+* **Resultados de prueba:**
+  * `comboRegalo(catalogo, 87000)` $\rightarrow$ `[{ producto: "Origen Huila 500 g", precio: 42000 }, { producto: "Origen Sierra 500 g", precio: 45000 }]` ($42.000 + 45.000 = 87.000$).
+  * `comboRegalo(catalogo, 61000)` $\rightarrow$ `[{ producto: "Origen Nariño 250 g", precio: 26000 }, { producto: "Taza de cerámica", precio: 35000 }]` ($26.000 + 35.000 = 61.000$).
+  * `comboRegalo(catalogo, 50000)` $\rightarrow$ `null` (ningún par de productos distintos suma `$50.000`).
+
+* **Traza paso a paso de `comboRegalo(catalogo, 87000)`:**
+
+| Iteración (`i`) | Producto actual (`actual`) | `precio` | `complemento` (`87000 - precio`) | ¿`preciosVistos.has(complemento)`? | Acción / Estado de `preciosVistos` |
+| :---: | :--- | :---: | :---: | :---: | :--- |
+| **`i = 0`** | Origen Nariño 250 g | `26000` | `61000` | `false` | Guarda `26000 -> Origen Nariño 250 g` |
+| **`i = 1`** | Origen Huila 500 g | `42000` | `45000` | `false` | Guarda `42000 -> Origen Huila 500 g` |
+| **`i = 2`** | Origen Sierra 500 g | `45000` | `42000` | **`true`** | Encuentra `42000` y retorna `[Origen Huila 500 g, Origen Sierra 500 g]` (termina en 3 pasos sin recorrer los 5 productos restantes). |
+
+### 3. Regla de desempate y casos borde en `productoEstrellaPorCiudad(ventas)`
+* **Definición:** Cuenta cuántas veces aparece cada producto en las ventas de cada ciudad (frecuencia de aparición/transacciones, no suma de unidades) usando un `Map` anidado (`Map<ciudad, Map<producto, apariciones>>`).
+* **Regla de desempate:** Se utiliza comparación estricta (`apariciones > maxApariciones`). En caso de empate entre dos o más productos con la misma frecuencia máxima dentro de una ciudad, **gana el primer producto que apareció cronológicamente en el historial de ventas de esa ciudad**.
+* **Caso borde arreglo vacío (`[]`):** Retorna `{}` inmediatamente sin lanzar errores.
+
+### 4. Validación y casos borde de `primerClienteUnico(ventas)`
+* **Funcionamiento:** Realiza exactamente dos recorridos lineales independientes sobre `ventas`:
+  1. Llena un `Map` (`conteo`) con la cantidad total de compras de cada cliente.
+  2. Recorre nuevamente `ventas` en su orden original y retorna el primer cliente cuyo `conteo.get(cliente) === 1`.
+* **Prueba Día 1 (12 ventas):** `C01` tiene 3 compras, `C02` tiene 2, `C03` tiene 2, y el primero en orden de aparición con 1 sola compra es **`C04`** (venta `id: 5`).
+* **Casos borde:** Si `ventas` está vacío (`[]`) o si todos los clientes compraron más de una vez, devuelve `null`.
+
+### 5. Clasificación de complejidad de las tres funciones
+
+| Función | Complejidad Temporal | Complejidad Espacial | Justificación |
+| :--- | :---: | :---: | :--- |
+| **`comboRegalo(catalogo, valor)`** | **$O(n)$** | **$O(n)$** | Recorre el arreglo `catalogo` de tamaño $n$ **una sola vez**. Cada consulta `.has()` y escritura `.set()` en el `Map` `preciosVistos` toma $O(1)$ promedio. En el peor caso (sin solución), guarda los $n$ precios en el `Map`. |
+| **`productoEstrellaPorCiudad(ventas)`** | **$O(n)$** | **$O(c \cdot p) \rightarrow O(1)$ acotado** *(o $O(n)$ si catálogo/ciudades son ilimitados)* | El primer ciclo recorre las $n$ ventas una vez ($O(n)$) actualizando contadores en $O(1)$. El segundo ciclo recorre únicamente las $c$ ciudades y sus $p$ productos distintos ($c \cdot p \le n$). Con 4 ciudades y 5 productos, la memoria del `Map` es acotada. |
+| **`primerClienteUnico(ventas)`** | **$O(n)$** | **$O(n)$** | Ejecuta dos ciclos `for` secuenciales (no anidados) sobre las $n$ ventas ($2n$ pasos $\rightarrow O(n)$). El `Map` `conteo` almacena hasta $u \le n$ clientes distintos, ocupando espacio lineal $O(n)$ en el peor caso. |

@@ -108,3 +108,41 @@ compararListasClientes("Generador (5.000 ventas)", muestra5k);
 // Casos borde: arreglo vacío y sin repetidos
 compararListasClientes("Caso borde: arreglo vacío []", []);
 compararListasClientes("Caso borde: 1 sola venta", [ventas[0]]);
+
+// Paso 4, 5 y 6: Pruebas de comboRegalo, productoEstrellaPorCiudad y primerClienteUnico
+const { catalogo } = require("./catalogo");
+const {
+    comboRegaloBruta,
+    comboRegalo,
+    productoEstrellaPorCiudad,
+    primerClienteUnico
+} = require("./analitica");
+
+console.log("\n=== VERIFICACIÓN CAMPAÑA FIN DE AÑO (COMPLEMENTOS Y FRECUENCIAS) ===");
+
+// 1. Pruebas comboRegalo
+const combo87 = comboRegalo(catalogo, 87000);
+const combo87Bruta = comboRegaloBruta(catalogo, 87000);
+console.log("Combo $87.000 (Map):", combo87);
+console.log("Combo $87.000 (Bruta):", combo87Bruta);
+const ok87 =
+    combo87 &&
+    combo87[0].producto === "Origen Huila 500 g" &&
+    combo87[1].producto === "Origen Sierra 500 g";
+console.log("Validación $87.000:", ok87 ? "OK" : "DIFERENTE");
+
+const combo61 = comboRegalo(catalogo, 61000); // 26.000 + 35.000
+console.log("Combo $61.000:", combo61, "| Estado:", combo61 ? "OK" : "DIFERENTE");
+
+const comboSinSolucion = comboRegalo(catalogo, 50000);
+console.log("Combo $50.000 (sin solución):", comboSinSolucion, "| Estado:", comboSinSolucion === null ? "OK" : "DIFERENTE");
+
+// 2. Prueba productoEstrellaPorCiudad
+const estrellas = productoEstrellaPorCiudad(ventas);
+console.log("\nProducto estrella por ciudad (Día 1):", estrellas);
+console.log("Caso borde vacío:", productoEstrellaPorCiudad([]));
+
+// 3. Prueba primerClienteUnico
+const primerUnico = primerClienteUnico(ventas);
+console.log("\nPrimer cliente único (Día 1):", primerUnico, "| Esperado: C04 | Estado:", primerUnico === "C04" ? "OK" : "DIFERENTE");
+console.log("Primer cliente único (vacío):", primerClienteUnico([]), "| Estado:", primerClienteUnico([]) === null ? "OK" : "DIFERENTE");
