@@ -225,6 +225,52 @@ function totalCiudadUnaPasada(ventas, ciudad) {
     return total;
 }
 
+// Paso 2: Optimización con Set (vistos y recurrentes) -> O(n) tiempo / O(n) espacio
+function clientesRecurrentesSet(ventas) {
+    const vistos = new Set();
+    const recurrentes = new Set();
+
+    for (let i = 0; i < ventas.length; i++) {
+        const cliente = ventas[i].cliente;
+        if (vistos.has(cliente)) {
+            recurrentes.add(cliente);
+        } else {
+            vistos.add(cliente);
+        }
+    }
+
+    return [...recurrentes];
+}
+
+// Paso 3: Conteo de compras por cliente con Map -> O(n) tiempo / O(n) espacio
+function comprasPorCliente(ventas) {
+    const conteo = new Map();
+
+    for (let i = 0; i < ventas.length; i++) {
+        const cliente = ventas[i].cliente;
+        if (conteo.has(cliente)) {
+            conteo.set(cliente, conteo.get(cliente) + 1);
+        } else {
+            conteo.set(cliente, 1);
+        }
+    }
+
+    return conteo;
+}
+
+function clientesRecurrentesMap(ventas) {
+    const conteo = comprasPorCliente(ventas);
+    const recurrentes = [];
+
+    for (const [cliente, totalCompras] of conteo.entries()) {
+        if (totalCompras > 1) {
+            recurrentes.push(cliente);
+        }
+    }
+
+    return recurrentes;
+}
+
 module.exports = {
     valorVenta,
     totalVentas,
@@ -247,5 +293,8 @@ module.exports = {
     totalPorCiudadContado,
     clientesRecurrentes,
     totalCiudadCadena,
-    totalCiudadUnaPasada
+    totalCiudadUnaPasada,
+    clientesRecurrentesSet,
+    comprasPorCliente,
+    clientesRecurrentesMap
 };

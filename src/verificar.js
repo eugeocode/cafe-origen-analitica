@@ -74,3 +74,37 @@ console.log("Top 3 ordenado de mayor a menor:", top3Valido ? "OK" : "DIFERENTE")
 
 const sinMutar = JSON.stringify(ventas) === estadoInicialVentas;
 console.log("Arreglo original 'ventas' conserva su orden:", sinMutar ? "OK" : "DIFERENTE");
+
+// Paso 4: Verificación de clientesRecurrentes (Original vs Set vs Map)
+const {
+    clientesRecurrentes,
+    clientesRecurrentesSet,
+    clientesRecurrentesMap,
+    comprasPorCliente
+} = require("./analitica");
+
+console.log("\n=== VERIFICACIÓN CLIENTES RECURRENTES (ORIGINAL vs SET vs MAP) ===");
+
+function compararListasClientes(nombrePrueba, datosPrueba) {
+    const orig = [...clientesRecurrentes(datosPrueba)].sort();
+    const conSet = [...clientesRecurrentesSet(datosPrueba)].sort();
+    const conMap = [...clientesRecurrentesMap(datosPrueba)].sort();
+
+    const iguales =
+        JSON.stringify(orig) === JSON.stringify(conSet) &&
+        JSON.stringify(orig) === JSON.stringify(conMap);
+
+    console.log(`${nombrePrueba} -> Cantidad recurrentes: ${orig.length} | Estado: ${iguales ? "OK" : "DIFERENTE"}`);
+}
+
+// Prueba con datos del Día 1 (12 ventas)
+compararListasClientes("Día 1 (12 ventas)", ventas);
+console.log("Mapa de compras Día 1:", comprasPorCliente(ventas));
+
+// Prueba con 5.000 ventas generadas
+const muestra5k = generarVentas(5000);
+compararListasClientes("Generador (5.000 ventas)", muestra5k);
+
+// Casos borde: arreglo vacío y sin repetidos
+compararListasClientes("Caso borde: arreglo vacío []", []);
+compararListasClientes("Caso borde: 1 sola venta", [ventas[0]]);

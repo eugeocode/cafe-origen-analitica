@@ -138,3 +138,47 @@ const tabla10k = [
 ];
 
 console.table(tabla10k);
+
+// 6. Benchmark clientes recurrentes: Original O(n²) vs Set O(n) vs Map O(n)
+console.log("\n=== BENCHMARK CLIENTES RECURRENTES (1.000, 10.000 y 100.000 VENTAS) ===");
+const {
+    clientesRecurrentesSet,
+    clientesRecurrentesMap
+} = require("./analitica");
+
+const tamanosBenchmark = [1000, 10000, 100000];
+const tablaBenchmark = [];
+
+for (const n of tamanosBenchmark) {
+    const datosBench = generarVentas(n);
+
+    // 1. Original O(n²)
+    console.time(`Original n=${n}`);
+    const t0Orig = performance.now();
+    clientesRecurrentes(datosBench);
+    const t1Orig = performance.now();
+    console.timeEnd(`Original n=${n}`);
+
+    // 2. Versión Set O(n)
+    console.time(`Set n=${n}`);
+    const t0Set = performance.now();
+    clientesRecurrentesSet(datosBench);
+    const t1Set = performance.now();
+    console.timeEnd(`Set n=${n}`);
+
+    // 3. Versión Map O(n)
+    console.time(`Map n=${n}`);
+    const t0Map = performance.now();
+    clientesRecurrentesMap(datosBench);
+    const t1Map = performance.now();
+    console.timeEnd(`Map n=${n}`);
+
+    tablaBenchmark.push({
+        "Tamaño (n)": n,
+        "Original O(n²) [ms]": Number((t1Orig - t0Orig).toFixed(3)),
+        "Set O(n) [ms]": Number((t1Set - t0Set).toFixed(3)),
+        "Map O(n) [ms]": Number((t1Map - t0Map).toFixed(3))
+    });
+}
+
+console.table(tablaBenchmark);
