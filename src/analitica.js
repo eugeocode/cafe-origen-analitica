@@ -1,8 +1,28 @@
-function valorVenta(ventas){
-    return ventas.cantidad * ventas.precio;
+const NOMBRES_CIUDADES = {
+    medellin: "Medellín",
+    bogota: "Bogotá",
+    cali: "Cali",
+    pereira: "Pereira"
+};
+
+function limpiarTextoClave(texto) {
+    return texto
+        .trim()
+        .toLowerCase()
+        .normalize("NFD")
+        .replace(/[\u0300-\u036f]/g, "");
 }
 
-function totalVentas(ventas){
+function normalizarCiudad(ciudad) {
+    const clave = limpiarTextoClave(ciudad);
+    return NOMBRES_CIUDADES[clave] || ciudad.trim();
+}
+
+function valorVenta(venta) {
+    return venta.cantidad * venta.precio;
+}
+
+function totalVentas(ventas) {
     let total = 0;
     for (let i = 0; i < ventas.length; i++) {
         total += valorVenta(ventas[i]);
@@ -10,7 +30,8 @@ function totalVentas(ventas){
     return total;
 }
 
-function ventaMayor(ventas){
+function ventaMayor(ventas) {
+    if (ventas.length === 0) return null;
     let mayor = ventas[0];
     for (let i = 1; i < ventas.length; i++) {
         if (valorVenta(ventas[i]) > valorVenta(mayor)) {
@@ -20,7 +41,7 @@ function ventaMayor(ventas){
     return mayor;
 }
 
-function unidadesVendidas(ventas){
+function unidadesVendidas(ventas) {
     let totalUnidades = 0;
     for (let i = 0; i < ventas.length; i++) {
         totalUnidades += ventas[i].cantidad;
@@ -28,73 +49,128 @@ function unidadesVendidas(ventas){
     return totalUnidades;
 }
 
-function ticketPromedio(ventas){
+function ticketPromedio(ventas) {
     if (ventas.length === 0) return 0;
     return totalVentas(ventas) / ventas.length;
 }
 
 function ventasCiudad(ventas, ciudad) {
     if (!ciudad) return 0;
-
-    const ciudadBuscada = ciudad.trim().toLowerCase();
-
+    const ciudadBuscada = normalizarCiudad(ciudad);
     let total = 0;
     for (let i = 0; i < ventas.length; i++) {
-        
-        const ciudadRegistro = ventas[i].ciudad.trim().toLowerCase();
-
+        const ciudadRegistro = normalizarCiudad(ventas[i].ciudad);
         if (ciudadRegistro === ciudadBuscada) {
             total += valorVenta(ventas[i]);
         }
     }
-
     return total;
 }
 
-function bubblesort(array){
+function bubblesort(array) {
     const copia = [...array];
     for (let i = 0; i < copia.length - 1; i++) {
         for (let j = 0; j < copia.length - 1 - i; j++) {
             if (copia[j] > copia[j + 1]) {
-                [copia[j], copia[j + 1]] = [copia[j + 1], copia[j]]
+                [copia[j], copia[j + 1]] = [copia[j + 1], copia[j]];
             }
         }
     }
     return copia;
 }
 
-function grupoProducto(ventas){
-    const resumen= {};
+function totalVendidoM(ventas) {
+    return ventas.reduce((total, venta) => total + valorVenta(venta), 0);
+}
 
-    for(let i=0; i<ventas.length; i++){
-        const venta=ventas[i]
-        const nombre= venta.producto
+function unidadesVendidasM(ventas) {
+    return ventas.reduce((totalUnidades, venta) => totalUnidades + venta.cantidad, 0);
+}
 
-        if(!resumen[nombre]){
-            resumen[nombre]={
-                producto: nombre,
-                unidades: 0,
-                ingresos: 0
-            }
-        }
-        resumen[nombre].unidades+=venta.cantidad
-        resumen[nombre].precio+=valorVenta(venta)
+function ventasPorCiudadM(ventas, ciudad) {
+    if (!ciudad) return 0;
+    const ciudadBuscada = normalizarCiudad(ciudad);
+    return ventas
+        .filter(venta => normalizarCiudad(venta.ciudad) === ciudadBuscada)
+        .reduce((total, venta) => total + valorVenta(venta), 0);
+}
+
+function totalPorCiudad(ventas) {
+    return ventas.reduce((grupos, venta) => {
+        const ciudad = normalizarCiudad(venta.ciudad);
+        grupos[ciudad] = (grupos[ciudad] || 0) + valorVenta(venta);
+        return grupos;
+    }, {});
+}
+
+function unidadesPorProducto(ventas) {
+    return ventas.reduce((grupos, venta) => {
+        const prod = venta.producto;
+        grupos[prod] = (grupos[prod] || 0) + venta.cantidad;
+        return grupos;
+    }, {});
+}
+
+function topProductosPorValor(ventas, k = 3) {
+    const ingresosPorProducto = ventas.reduce((grupos, venta) => {
+        const prod = venta.producto;
+        grupos[prod] = (grupos[prod] || 0) + valorVenta(venta);
+        return grupos;
+    }, {});
+
+    const listaProductos = [...Object.entries(ingresosPorProducto)].map(
+        ([producto, ingresos]) => ({ producto, ingresos })
+    );
+
+    return [...listaProductos]
+        .sort((a, b) => b.ingresos - a.ingresos)
+        .slice(0, k);
+}
+
+function ventasDelDia(ventas, fecha) {
+    if (!fecha) return [];
+    const fechaBuscada = fecha.trim();
+    return ventas.filter(venta => venta.fecha === fechaBuscada);
+}
+
+function primeraVentaContada(ventas, contador) {
+    if (ventas.length === 0) return null;
+    contador.operaciones++;
+    return ventas[0];
+}
+
+function totalVendidoContado(ventas, contador) {
+    let total = 0;
+    for (let i = 0; i < ventas.length; i++) {
+        contador.operaciones++;
+        total += valorVenta(ventas[i]);
     }
-    return Object.values(resumen)
+    return total;
 }
 
-function unidadesVendidasM(ventas){
-    const productos=grupoProducto(ventas)
-    return productos
-    .sort((a, b) => b.unidades - a.unidades)
-    .slice(0, 3)
+function ventaMayorContada(ventas, contador) {
+    if (ventas.length === 0) return null;
+    let mayor = ventas[0];
+    contador.operaciones++;
+
+    for (let i = 1; i < ventas.length; i++) {
+        contador.operaciones++;
+        contador.operaciones++;
+        if (valorVenta(ventas[i]) > valorVenta(mayor)) {
+            mayor = ventas[i];
+        }
+    }
+    return mayor;
 }
 
-function totalVendidoM(ventas){
-    const productos=grupoProducto(ventas)
-    return productos
-    .sort((a, b) => b.ingresos - a.ingresos)
-    .slice(0, 3)
+function totalPorCiudadContado(ventas, contador) {
+    const grupos = {};
+    for (let i = 0; i < ventas.length; i++) {
+        contador.operaciones++;
+        const ciudad = normalizarCiudad(ventas[i].ciudad);
+        grupos[ciudad] = (grupos[ciudad] || 0) + valorVenta(ventas[i]);
+    }
+    return grupos;
 }
 
 module.exports = {
@@ -105,6 +181,16 @@ module.exports = {
     ticketPromedio,
     ventasCiudad,
     bubblesort,
+    totalVendidoM,
     unidadesVendidasM,
-    totalVendidoM
+    ventasPorCiudadM,
+    normalizarCiudad,
+    totalPorCiudad,
+    unidadesPorProducto,
+    topProductosPorValor,
+    ventasDelDia,
+    primeraVentaContada,
+    totalVendidoContado,
+    ventaMayorContada,
+    totalPorCiudadContado
 };
