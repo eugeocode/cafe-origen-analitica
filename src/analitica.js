@@ -367,6 +367,114 @@ function primerClienteUnico(ventas) {
     return null;
 }
 
+// ==========================================
+// VENTANA DESLIZANTE Y DOS PUNTEROS
+// ==========================================
+
+// Paso 1: Fuerza bruta O(n * k) para la mejor semana de k días consecutivos
+function mejorSemanaBruta(dias, k) {
+    if (!Array.isArray(dias) || k <= 0 || k > dias.length) {
+        return null;
+    }
+
+    let maxTotal = -Infinity;
+    let indiceInicio = 0;
+
+    for (let i = 0; i <= dias.length - k; i++) {
+        let sumaBloque = 0;
+        for (let j = i; j < i + k; j++) {
+            sumaBloque += dias[j];
+        }
+
+        if (sumaBloque > maxTotal) {
+            maxTotal = sumaBloque;
+            indiceInicio = i;
+        }
+    }
+
+    return {
+        indiceInicio: indiceInicio,
+        diaInicio: indiceInicio + 1,
+        total: maxTotal
+    };
+}
+
+// Paso 2: Ventana deslizante O(n) de tamaño fijo k
+function mejorSemana(dias, k) {
+    if (!Array.isArray(dias) || k <= 0 || k > dias.length) {
+        return null;
+    }
+
+    // 1. Calcular suma de la primera ventana [0 .. k-1]
+    let sumaActual = 0;
+    for (let i = 0; i < k; i++) {
+        sumaActual += dias[i];
+    }
+
+    let maxTotal = sumaActual;
+    let indiceInicio = 0;
+
+    // 2. Deslizar la ventana: entra dias[i] y sale dias[i - k]
+    for (let i = k; i < dias.length; i++) {
+        sumaActual = sumaActual + dias[i] - dias[i - k];
+
+        if (sumaActual > maxTotal) {
+            maxTotal = sumaActual;
+            indiceInicio = i - k + 1;
+        }
+    }
+
+    return {
+        indiceInicio: indiceInicio,
+        diaInicio: indiceInicio + 1,
+        total: maxTotal
+    };
+}
+
+// Paso 5: Dos punteros sobre arreglo ordenado de menor a mayor -> O(n log n)
+// Acepta tanto el catálogo de objetos [{ producto, precio }] como un arreglo numérico de precios
+function parMasCercano(precios, presupuesto) {
+    if (!Array.isArray(precios) || precios.length < 2) {
+        return null;
+    }
+
+    // Normalizar a objetos { producto, precio } si se pasa un arreglo solo de números
+    const items = precios.map((item, idx) =>
+        typeof item === "number"
+            ? { producto: `Producto #${idx + 1}`, precio: item }
+            : { ...item }
+    );
+
+    // Ordenar copia de menor a mayor por precio: O(n log n)
+    const ordenados = [...items].sort((a, b) => a.precio - b.precio);
+
+    let izq = 0;
+    let der = ordenados.length - 1;
+    let mejorSuma = -Infinity;
+    let mejorPar = null;
+
+    while (izq < der) {
+        const suma = ordenados[izq].precio + ordenados[der].precio;
+
+        if (suma <= presupuesto) {
+            if (suma > mejorSuma) {
+                mejorSuma = suma;
+                mejorPar = {
+                    productos: [ordenados[izq], ordenados[der]],
+                    suma: suma
+                };
+            }
+            // Buscamos acercarnos aún más al presupuesto aumentando el precio menor
+            izq++;
+        } else {
+            // La suma supera el presupuesto; reducimos el precio mayor
+            der--;
+        }
+    }
+
+    return mejorPar;
+}
+
 module.exports = {
     valorVenta,
     totalVentas,
@@ -396,5 +504,8 @@ module.exports = {
     comboRegaloBruta,
     comboRegalo,
     productoEstrellaPorCiudad,
-    primerClienteUnico
+    primerClienteUnico,
+    mejorSemanaBruta,
+    mejorSemana,
+    parMasCercano
 };

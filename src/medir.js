@@ -182,3 +182,42 @@ for (const n of tamanosBenchmark) {
 }
 
 console.table(tablaBenchmark);
+
+// 7. Benchmark mejorSemanaBruta O(n*k) vs mejorSemana O(n) con 100.000 días al azar
+console.log("\n=== BENCHMARK MEJOR SEMANA (100.000 DÍAS AL AZAR) ===");
+const { mejorSemanaBruta, mejorSemana } = require("./analitica");
+
+const dias100k = Array.from({ length: 100000 }, () => Math.floor(Math.random() * 600) + 200);
+
+// Comparación con k = 7
+const t0B7 = performance.now();
+const resB7 = mejorSemanaBruta(dias100k, 7);
+const t1B7 = performance.now();
+
+const t0V7 = performance.now();
+const resV7 = mejorSemana(dias100k, 7);
+const t1V7 = performance.now();
+
+// Comparación con ventana amplia k = 2.000 para notar el impacto de k
+const t0B2k = performance.now();
+const resB2k = mejorSemanaBruta(dias100k, 2000);
+const t1B2k = performance.now();
+
+const t0V2k = performance.now();
+const resV2k = mejorSemana(dias100k, 2000);
+const t1V2k = performance.now();
+
+console.table([
+    {
+        Prueba: "100.000 días (k = 7)",
+        "Bruta O(n*k) [ms]": Number((t1B7 - t0B7).toFixed(3)),
+        "Ventana O(n) [ms]": Number((t1V7 - t0V7).toFixed(3)),
+        Coinciden: JSON.stringify(resB7) === JSON.stringify(resV7) ? "OK" : "DIFERENTE"
+    },
+    {
+        Prueba: "100.000 días (k = 2.000)",
+        "Bruta O(n*k) [ms]": Number((t1B2k - t0B2k).toFixed(3)),
+        "Ventana O(n) [ms]": Number((t1V2k - t0V2k).toFixed(3)),
+        Coinciden: JSON.stringify(resB2k) === JSON.stringify(resV2k) ? "OK" : "DIFERENTE"
+    }
+]);

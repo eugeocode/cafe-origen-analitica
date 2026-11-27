@@ -283,3 +283,21 @@ Al ejecutar `node src/verificar.js` y `node src/medir.js`, las tres versiones de
 | **`comboRegalo(catalogo, valor)`** | **$O(n)$** | **$O(n)$** | Recorre el arreglo `catalogo` de tamaño $n$ **una sola vez**. Cada consulta `.has()` y escritura `.set()` en el `Map` `preciosVistos` toma $O(1)$ promedio. En el peor caso (sin solución), guarda los $n$ precios en el `Map`. |
 | **`productoEstrellaPorCiudad(ventas)`** | **$O(n)$** | **$O(c \cdot p) \rightarrow O(1)$ acotado** *(o $O(n)$ si catálogo/ciudades son ilimitados)* | El primer ciclo recorre las $n$ ventas una vez ($O(n)$) actualizando contadores en $O(1)$. El segundo ciclo recorre únicamente las $c$ ciudades y sus $p$ productos distintos ($c \cdot p \le n$). Con 4 ciudades y 5 productos, la memoria del `Map` es acotada. |
 | **`primerClienteUnico(ventas)`** | **$O(n)$** | **$O(n)$** | Ejecuta dos ciclos `for` secuenciales (no anidados) sobre las $n$ ventas ($2n$ pasos $\rightarrow O(n)$). El `Map` `conteo` almacena hasta $u \le n$ clientes distintos, ocupando espacio lineal $O(n)$ en el peor caso. |
+
+---
+
+## Sección: Ventana deslizante (`mejorSemana`) y Dos punteros (`parMasCercano`)
+
+### 1. Resultado de la mejor semana de septiembre ($k = 7$)
+Al ejecutar `mejorSemana(ventasDiarias, 7)` sobre los 30 días de septiembre:
+* **Día de inicio:** **Día 22** (`indiceInicio = 21`, abarca del día 22 al día 28: `[380, 360, 440, 500, 590, 650, 720]`).
+* **Total acumulado:** **`3.640` mil pesos** (`$3.640.000`).
+
+### 2. Dibujo de las 3 primeras posiciones de la ventana deslizante (Septiembre, $k = 7$)
+
+Arreglo base: `[320, 410, 280, 390, 510, 620, 700, 300, 290, 450, ...]`
+
+* **Posición 1 — Días 1 al 7 (índices `0..6`) — Cálculo inicial:**
+  ```text
+  [ 320, 410, 280, 390, 510, 620, 700 ] | 300, 290, 450 ...
+  └────────────── suma = 3.230 ──────────────┘

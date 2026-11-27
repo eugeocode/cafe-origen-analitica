@@ -146,3 +146,39 @@ console.log("Caso borde vacío:", productoEstrellaPorCiudad([]));
 const primerUnico = primerClienteUnico(ventas);
 console.log("\nPrimer cliente único (Día 1):", primerUnico, "| Esperado: C04 | Estado:", primerUnico === "C04" ? "OK" : "DIFERENTE");
 console.log("Primer cliente único (vacío):", primerClienteUnico([]), "| Estado:", primerClienteUnico([]) === null ? "OK" : "DIFERENTE");
+
+// Paso 4, 5 y 6: Pruebas de mejorSemana y parMasCercano
+const {
+    mejorSemanaBruta,
+    mejorSemana,
+    parMasCercano
+} = require("./analitica");
+
+console.log("\n=== VERIFICACIÓN VENTANA DESLIZANTE Y DOS PUNTEROS ===");
+
+const ventasDiarias = [
+    320, 410, 280, 390, 510, 620, 700, 300, 290, 450,
+    480, 530, 610, 680, 350, 330, 420, 470, 560, 640,
+    710, 380, 360, 440, 500, 590, 650, 720, 400, 370
+];
+
+const semBruta = mejorSemanaBruta(ventasDiarias, 7);
+const semDeslizante = mejorSemana(ventasDiarias, 7);
+
+console.log("Mejor semana septiembre (Bruta):", semBruta);
+console.log("Mejor semana septiembre (Ventana):", semDeslizante);
+console.log(
+    "Coincidencia septiembre:",
+    JSON.stringify(semBruta) === JSON.stringify(semDeslizante) ? "OK" : "DIFERENTE"
+);
+console.log("Caso borde k > días:", mejorSemana(ventasDiarias, 40) === null ? "OK" : "DIFERENTE");
+
+// Pruebas de parMasCercano con el catálogo
+const par100 = parMasCercano(catalogo, 100000);
+console.log("\nPar más cercano a $100.000:", par100);
+
+const par140 = parMasCercano(catalogo, 140000);
+console.log("Par más cercano a $140.000:", par140);
+
+const par40 = parMasCercano(catalogo, 40000);
+console.log("Par más cercano a $40.000 (sin solución):", par40, "| Estado:", par40 === null ? "OK" : "DIFERENTE");
