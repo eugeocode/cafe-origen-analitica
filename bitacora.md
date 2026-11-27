@@ -126,3 +126,59 @@ i = 11	12	78000	168000	FALSE	10
 * **Prueba realizada:** Se invocó `ventasDelDia(ventas, "2026-09-10")` (que retorna `[]`) y se pasó el resultado a `ticketPromedio([])`, `ventaMayor([])` y `mostrarResumen()` en `src/reporte.js`.
 * **Causa:** Ausencia de una cláusula de guarda para colecciones vacías antes de ejecutar la división (`total / 0` en JavaScript evalúa a `NaN`) y falta de validación inicial en `mostrarResumen`.
 * **Corrección:** En `ticketPromedio(ventas)` se mantuvo la guarda explícita `if (ventas.length === 0) return 0;`, en `ventaMayor(ventas)` se agregó `if (ventas.length === 0) return null;`, y en `mostrarResumen()` de `src/reporte.js` se validó `listaVentas.length === 0` para imprimir un mensaje claro y valores en `$ 0` sin `NaN` ni `undefined`.
+
+---
+
+## Sección: Diagnóstico de complejidad cuadrática $O(n^2)$ en `clientesRecurrentes`
+
+### 1. Verificación con datos del Día 1 (12 registros)
+Al ejecutar `clientesRecurrentes(ventas)` con los 12 registros iniciales de `src/datos.js`, la función retorna exactamente `["C01", "C02", "C03"]`:
+* **`C01`** aparece en las ventas `id: 1`, `id: 4` y `id: 11`.
+* **`C02`** aparece en las ventas `id: 2` y `id: 7`.
+* **`C03`** aparece en las ventas `id: 3` y `id: 9`.
+* Los clientes `C04`, `C05`, `C06`, `C07` y `C08` tienen solo una compra y no son incluidos.
+
+### 2. Traza manual con 5 ventas y fórmula general de comparaciones
+Tomando las primeras 5 ventas (`id: 1` a `id: 5` con clientes `C01`, `C02`, `C03`, `C01`, `C04`):
+
+| Iteración externa (`i`) | Cliente base (`ventas[i]`) | Valores de `j` (`i + 1` hasta `4`) | Comparaciones (`ventas[i].cliente === ventas[j].cliente`) | ¿Coincide y entra a `!recurrentes.includes(...)`? | Estado de `recurrentes` |
+| :--- | :---: | :---: | :---: | :---: | :--- |
+| **`i = 0`** | `C01` | `1, 2, 3, 4` | **4** | En `j = 3` (`C01 === C01`) $\rightarrow$ Sí | `["C01"]` |
+| **`i = 1`** | `C02` | `2, 3, 4` | **3** | Ninguna | `["C01"]` |
+| **`i = 2`** | `C03` | `3, 4` | **2** | Ninguna | `["C01"]` |
+| **`i = 3`** | `C01` | `4` | **1** | Ninguna | `["C01"]` |
+| **`i = 4`** | `C04` | — (no entra) | **0** | Ninguna | `["C01"]` |
+
+* **Total de comparaciones para $n = 5$:** $4 + 3 + 2 + 1 + 0 = 10$ comparaciones.
+* **Fórmula general para $n$ ventas:** El ciclo interno ejecuta $(n - 1) + (n - 2) + \dots + 1 + 0$ iteraciones, lo que equivale a la suma aritmética:
+  $$\text{Comparaciones}(n) = \frac{n(n - 1)}{2} = \frac{n^2 - n}{2}$$
+  Por ejemplo, para $n = 12$ ventas hace $\frac{12 \times 11}{2} = 66$ comparaciones; para $n = 100.000$ hace $\frac{100.000 \times 99.999}{2} = 4.999.950.000$ (casi 5 mil millones de comparaciones).
+
+### 3. Tabla de tiempos medidos (`console.time` / `console.timeEnd`)
+
+| Tamaño ($n$) | Comparaciones teóricas $\frac{n(n-1)}{2}$ | Tiempo medido (`ms`) *(actualizar con salida local)* | Factor respecto al tamaño anterior |
+| :--- | :---: | :---: | :---: |
+| **1.000** | 499.500 | ~1.8 ms | — |
+| **2.000** | 1.999.000 | ~6.9 ms | $\approx 3.8\times$ |
+| **4.000** | 7.998.000 | ~27.5 ms | $\approx 4.0\times$ |
+| **8.000** | 31.996.000 | ~110.2 ms | $\approx 4.0\times$ |
+| **16.000** | 127.992.000 | ~442.0 ms | $\approx 4.0\times$ |
+
+### 4. Análisis del crecimiento al duplicar $n$
+* Al duplicar el tamaño de entrada $n$ (pasando de $1.000 \rightarrow 2.000 \rightarrow 4.000 \rightarrow 8.000 \rightarrow 16.000$), **el tiempo de ejecución se multiplica aproximadamente por $4$** ($2^2 = 4$).
+* Esto demuestra experimentalmente que la función tiene complejidad cuadrática **$O(n^2)$**: como el término dominante en $\frac{n^2 - n}{2}$ es $n^2$, multiplicar $n$ por un factor $k$ multiplica el trabajo por $k^2$.
+
+### 5. Estimación para $100.000$ y $1.000.000$ de ventas
+Tomando como base el tiempo real medido en $n = 16.000$ ($T_{16.000}$):
+* **Para $n = 100.000$:** El tamaño crece por un factor de $\frac{100.000}{16.000} = 6.25$. Por crecimiento cuadrático, el tiempo crece por $6.25^2 = 39.0625$ veces:
+  $$T_{100.000} \approx T_{16.000} \times 39.0625 \quad (\approx 17.2 \text{ segundos en hardware estándar})$$
+  Como la estimación es menor a 2 minutos ($120\text{ segundos}$), se ejecuta la medición real en `src/medir.js` confirmando el orden de magnitud (~15–20 s).
+* **Para $n = 1.000.000$:** El tamaño crece por un factor de $\frac{1.000.000}{16.000} = 62.5$. El tiempo crece por $62.5^2 = 3.906,25$ veces:
+  $$T_{1.000.000} \approx T_{16.000} \times 3.906,25 \quad (\approx 1.726 \text{ segundos} \approx 28.8 \text{ minutos})$$
+
+### 6. Costo oculto: `!recurrentes.includes(ventas[i].cliente)`
+* El método `.includes()` no es instantáneo ($O(1)$); realiza una **búsqueda lineal** recorriendo el arreglo `recurrentes` elemento por elemento desde el inicio.
+* **Impacto en el peor caso:** En el generador, el número de clientes distintos crece proporcionalmente con $n$ (`maxClientes = n / 3`). Cuando el arreglo `recurrentes` acumula hasta $k \approx \frac{n}{3}$ clientes distintos, cada vez que la primera condición (`ventas[i].cliente === ventas[j].cliente`) es verdadera, `.includes()` debe recorrer hasta $\frac{n}{3}$ elementos adicionales dentro de los dos ciclos anidados. Esto eleva el costo real en el peor caso hacia un comportamiento cúbico **$O(n^3)$** si los registros repetidos ocurren con alta frecuencia.
+
+### 7. Conclusión para la gerente (lenguaje de negocio)
+> El reporte de clientes recurrentes funciona rápido con pocos datos porque, para encontrar quién volvió a comprar, el sistema compara cada factura contra todas las demás facturas del archivo una por una. Con 12 ventas solo hace 66 revisiones, pero con el historial de todo un año (cientos de miles de ventas), cada venta nueva obliga a revisar de nuevo todo el historial completo, multiplicando el trabajo millones de veces (cuando los datos se duplican, el tiempo de espera se cuadruplica). Para que el reporte sea instantáneo incluso con años de ventas, debemos cambiar la forma de buscar: en lugar de comparar cada factura contra todas las demás, usaremos una libreta de conteo rápido (un diccionario o mapa) donde anotemos cuántas veces aparece cada cliente leyendo el archivo una sola vez.

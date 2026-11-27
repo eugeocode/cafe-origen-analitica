@@ -1,11 +1,14 @@
+const Datos = require("./datos");
 const { generarVentas } = require("./generador");
 const {
     primeraVentaContada,
     totalVendidoContado,
     ventaMayorContada,
-    totalPorCiudadContado
+    totalPorCiudadContado,
+    clientesRecurrentes
 } = require("./analitica");
 
+// 1. Medición de operaciones básicas (MiniReto anterior)
 const tamanos = [100, 1000, 10000, 100000];
 const resultados = [];
 
@@ -35,3 +38,52 @@ for (const n of tamanos) {
 
 console.log("=== CRECIMIENTO DE OPERACIONES POR TAMAÑO DE ENTRADA ===");
 console.table(resultados);
+
+// 2. Verificación de clientesRecurrentes con los 12 datos del Día 1
+console.log("\n=== VERIFICACIÓN CLIENTES RECURRENTES (DÍA 1) ===");
+const objDatos = new Datos();
+const recurrentesDia1 = clientesRecurrentes(objDatos.ventas);
+console.log("Resultado Día 1:", recurrentesDia1);
+console.log(
+    "Estado:",
+    JSON.stringify(recurrentesDia1) === JSON.stringify(["C01", "C02", "C03"]) ? "OK" : "ERROR"
+);
+
+// 3. Medición de tiempo real de clientesRecurrentes con console.time / console.timeEnd
+console.log("\n=== MEDICIÓN DE TIEMPO: clientesRecurrentes O(n²) ===");
+const tamanosDuplicados = [1000, 2000, 4000, 8000, 16000];
+const tiemposMedidos = [];
+
+for (const n of tamanosDuplicados) {
+    const muestra = generarVentas(n);
+    const etiqueta = `Tiempo n=${n}`;
+
+    const inicio = performance.now();
+    console.time(etiqueta);
+    clientesRecurrentes(muestra);
+    console.timeEnd(etiqueta);
+    const fin = performance.now();
+
+    tiemposMedidos.push({ n, ms: fin - inicio });
+}
+
+// 4. Estimación para 100.000 y 1.000.000 basada en la medición de n = 16.000
+const base = tiemposMedidos[tiemposMedidos.length - 1]; // n = 16.000
+const factor100k = Math.pow(100000 / base.n, 2);
+const factor1M = Math.pow(1000000 / base.n, 2);
+
+const est100kMs = base.ms * factor100k;
+const est1MMs = base.ms * factor1M;
+
+console.log("\n=== ESTIMACIÓN CUADRÁTICA DESDE n = 16.000 ===");
+console.log(`Estimación para n = 100.000: ${(est100kMs / 1000).toFixed(2)} segundos`);
+console.log(`Estimación para n = 1.000.000: ${(est1MMs / 1000).toFixed(2)} segundos (${(est1MMs / 60000).toFixed(2)} minutos)`);
+
+// Ejecutar n = 100.000 solo si la estimación es menor a 2 minutos (120.000 ms)
+if (est100kMs < 120000) {
+    console.log("\nLa estimación para 100.000 es menor a 2 minutos. Ejecutando prueba real...");
+    const muestra100k = generarVentas(100000);
+    console.time("Tiempo real n=100000");
+    clientesRecurrentes(muestra100k);
+    console.timeEnd("Tiempo real n=100000");
+}
